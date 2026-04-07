@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArtSpace</title>
+
+<style>
+body{
+margin:0;
+font-family:'Segoe UI';
+background:linear-gradient(135deg,#0f0f0f,#1a1a1a);
+color:white;
+}
+
+/* NAVBAR */
+nav{
+position:sticky;
+top:0;
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:15px 20px;
+background:rgba(0,0,0,0.7);
+backdrop-filter:blur(10px);
+z-index:1000;
+}
+
+.logo{font-size:1.5rem;font-weight:bold;color:#ff4d6d;}
+
+.menu{
+position:relative;
+}
+
+.menu button{
+padding:10px;
+background:#ff4d6d;
+border:none;
+color:white;
+border-radius:8px;
+cursor:pointer;
+}
+
+.dropdown{
+display:none;
+position:absolute;
+right:0;
+background:#222;
+border-radius:10px;
+overflow:hidden;
+}
+
+.dropdown a{
+display:block;
+padding:10px 15px;
+color:white;
+text-decoration:none;
+}
+.dropdown a:hover{background:#ff4d6d;}
+
+.menu:hover .dropdown{display:block;}
+
+/* HERO */
+.hero{
+text-align:center;
+padding:60px 20px;
+}
+
+.hero h1{
+font-size:2.8rem;
+background:linear-gradient(90deg,#ff4d6d,#ff9a9e);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+}
+
+.hero p{color:#aaa;}
+
+.hero button{
+margin-top:15px;
+padding:12px 20px;
+background:#ff4d6d;
+border:none;
+border-radius:10px;
+cursor:pointer;
+}
+
+/* CONTROLS */
+.controls{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+justify-content:center;
+padding:20px;
+}
+
+input,select{
+padding:10px;
+border:none;
+border-radius:8px;
+background:#222;
+color:white;
+}
+
+/* GRID */
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:20px;
+padding:20px;
+}
+
+.card{
+background:rgba(255,255,255,0.05);
+border-radius:15px;
+padding:15px;
+transition:0.3s;
+cursor:pointer;
+backdrop-filter:blur(8px);
+}
+
+.card:hover{
+transform:translateY(-8px) scale(1.03);
+box-shadow:0 10px 30px rgba(255,77,109,0.3);
+}
+
+.card img{
+width:100%;
+border-radius:10px;
+}
+
+.tag{
+background:#ff4d6d;
+padding:4px 8px;
+border-radius:6px;
+font-size:0.7rem;
+margin:2px;
+display:inline-block;
+}
+
+.price{color:#00ffcc;font-weight:bold;}
+.artist{color:#bbb;font-size:0.9rem;}
+
+/* MODAL */
+.modal{
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+background:rgba(0,0,0,0.85);
+display:none;
+justify-content:center;
+align-items:center;
+}
+
+.modal-content{
+background:#111;
+padding:20px;
+border-radius:12px;
+max-width:500px;
+width:90%;
+animation:fadeIn 0.4s;
+}
+
+@keyframes fadeIn{
+from{opacity:0; transform:scale(0.8);}
+to{opacity:1; transform:scale(1);}
+}
+
+.close{
+float:right;
+cursor:pointer;
+color:#ff4d6d;
+font-size:1.2rem;
+}
+
+footer{
+text-align:center;
+padding:20px;
+color:#777;
+font-size:0.9rem;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav>
+<div class="logo">🎨 ArtSpace</div>
+
+<div class="menu">
+<button>☰</button>
+<div class="dropdown">
+<a href="index.html">Home</a>
+<a href="login.html">Login / Register</a>
+<a href="artist.html">Artist Panel</a>
+<a href="user.html">User Panel</a>
+
+</div>
+</div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+<h1>Discover Unique Art</h1>
+<p>Explore creativity from talented artists around the world</p>
+<button onclick="scrollToGallery()">Explore Now</button>
+</div>
+
+<!-- FILTERS -->
+<div class="controls">
+<input type="text" id="search" placeholder="Search...">
+<select id="filterType">
+<option value="">All Types</option>
+<option value="painting">Painting</option>
+<option value="digital">Digital</option>
+<option value="sketch">Sketch</option>
+</select>
+<select id="filterPrice">
+<option value="">All Prices</option>
+<option value="low">Below $50</option>
+<option value="mid">$50 - $200</option>
+<option value="high">Above $200</option>
+</select>
+</div>
+
+<!-- GALLERY -->
+<div class="grid" id="gallery"></div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+<div class="modal-content" id="modalContent"></div>
+</div>
+
+<footer>
+© 2026 ArtSpace — Built for creativity 🚀
+</footer>
+
+<script>
+const BASE_URL = "https://artspace-backend-1.onrender.com";
+
+let artworks = [];
+let artists = [];
+
+async function loadData(){try{let res1 = await fetch(${BASE_URL}/api/artworks);artworks = await res1.json();
+
+    let res2 = await fetch(`${BASE_URL}/api/artists`);
+    artists = await res2.json();
+
+    renderGallery();
+
+}catch(err){
+    console.error("Error loading data:", err);
+}
+
+}
+
+// FILTER
+function filterArt(a){
+    let search = document.getElementById('search').value.toLowerCase();
+    let type = document.getElementById('filterType').value;
+    let price = document.getElementById('filterPrice').value;
+
+    let matchSearch = a.title.toLowerCase().includes(search) || a.artist.toLowerCase().includes(search);
+    let matchType = type=='' || a.type===type;
+
+    let matchPrice=true;
+    if(price==='low') matchPrice = a.price<50;
+    if(price==='mid') matchPrice = a.price>=50 && a.price<=200;
+    if(price==='high') matchPrice = a.price>200;
+
+    return matchSearch && matchType && matchPrice;
+}
+
+// RENDER
+function renderGallery(){
+    const container=document.getElementById('gallery');
+    container.innerHTML='';
+
+    artworks.filter(filterArt).forEach(a=>{
+        let artistInfo = artists.find(ar=>ar.username===a.artist)||{};
+
+        let card=document.createElement('div');
+        card.className='card';
+
+        card.innerHTML=`
+        <img src="${a.image}">
+        <h3>${a.title}</h3>
+        <p class="artist">By ${a.artist}</p>
+        <p class="price">$${a.price}</p>
+        <div>${(a.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        `;
+
+        card.onclick=()=>{
+            document.getElementById('modal').style.display='flex';
+            document.getElementById('modalContent').innerHTML=`
+            <span class="close" onclick="closeModal()">✖</span>
+            <img src="${a.image}">
+            <h2>${a.title}</h2>
+            <p>${a.desc}</p>
+            <p><b>Artist:</b> ${a.artist}</p>
+            <p><b>Price:</b> $${a.price}</p>
+            <p>❤️ ${a.likes||0} | 💬 ${(a.comments||[]).length}</p>
+            <p>📞 ${artistInfo.phone||'N/A'}</p>
+            <p>📧 ${artistInfo.email||'N/A'}</p>
+            <p>💳 ${(artistInfo.paymentMethods||[]).join(', ')}</p>
+            `;
+        };
+
+        container.appendChild(card);
+    });
+}
+
+// CLOSE MODAL
+function closeModal(){
+document.getElementById('modal').style.display='none';
+}
+
+// SCROLL
+function scrollToGallery(){
+window.scrollTo({top:400,behavior:'smooth'});
+}
+
+// EVENTS
+document.getElementById('search').addEventListener('input',renderGallery);
+document.getElementById('filterType').addEventListener('change',renderGallery);
+document.getElementById('filterPrice').addEventListener('change',renderGallery);
+
+// LIVE UPDATE
+setInterval(renderGallery,2000);
+
+// INIT
+renderGallery();
+
+</script>
+
+</body>
+</html>

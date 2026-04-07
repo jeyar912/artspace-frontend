@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login/Register - ArtSpace</title>
+<style>
+body{margin:0;font-family:'Arial';background:#0f0f0f;color:white;}
+.container{max-width:400px;margin:50px auto;padding:20px;background:#222;border-radius:12px;}
+input,select,button{width:100%;margin:10px 0;padding:10px;border:none;border-radius:8px;}
+button{background:#ff4d6d;color:white;cursor:pointer;transition:0.3s;}
+button:hover{background:#ff1e4d;}
+h2{text-align:center;color:#ff4d6d;}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>ArtSpace</h2>
+
+<select id="roleSelect">
+<option value="user">User</option>
+<option value="artist">Artist</option>
+<option value="admin">Admin</option>
+</select>
+<input type="text" id="username" placeholder="Username">
+<input type="email" id="email" placeholder="Email">
+<input type="password" id="password" placeholder="Password">
+<button id="registerBtn">Register</button>
+<button id="loginBtn">Login</button>
+<p id="msg" style="color:#ff4d6d;"></p>
+</div>
+<script>
+    const BASE_URL = "https://artspace-backend-1.onrender.com";
+// Load storage arrays
+let users = JSON.parse(localStorage.getItem('users'))||[];
+let artists = JSON.parse(localStorage.getItem('artists'))||[];
+
+
+// BASE_URL is already defined
+// Example endpoints assumed:
+// POST /api/register  --> { role, username, email, password }
+// POST /api/login     --> { role, username, password }
+
+const registerBtn = document.getElementById('registerBtn');
+const loginBtn = document.getElementById('loginBtn');
+
+registerBtn.onclick = function() {
+    // Existing localStorage code runs first
+    const role = document.getElementById('roleSelect').value;
+    const username = document.getElementById('username').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value.trim();
+
+    if(!username || !email || !password) return;
+
+    // === Add backend request ===
+    fetch(`${BASE_URL}/api/register`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({role, username, email, password})
+    })
+    .then(res => res.json())
+    .then(data => {
+        // Optional: show backend message
+        if(data.success){
+            console.log('Backend registration successful');
+        } else {
+            console.warn('Backend registration failed:', data.message);
+        }
+    })
+    .catch(err => console.error('Backend error:', err));
+};
+
+loginBtn.onclick = function() {
+    // Existing localStorage/admin login code runs first
+    const role = document.getElementById('roleSelect').value;
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+
+    if(!username || !password) return;
+
+    // === Add backend request ===
+    fetch(`${BASE_URL}/api/login`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({role, username, password})
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success){
+            console.log('Backend login successful');
+            // Optionally update localStorage with backend response
+            localStorage.setItem('userRole', role);
+            if(role === 'user') localStorage.setItem('userName', data.username);
+            if(role === 'artist') localStorage.setItem('artistName', data.username);
+            window.location.href = `${role}.html`;
+        } else {
+            console.warn('Backend login failed:', data.message);
+        }
+    })
+    .catch(err => console.error('Backend error:', err));
+};
+
+
+// Multiple admin credentials
+const adminCreds = [
+    {username:'admin1', password:'admin123'},
+    {username:'admin2', password:'secure456'},
+    {username:'admin3', password:'master789'}
+];
+
+const msg = document.getElementById('msg');
+
+// ===== REAL-TIME VALIDATION =====
+document.getElementById('username').oninput = function(){
+    const val = this.value.trim();
+    if(val.length < 3){
+        msg.innerText = "Username must be at least 3 characters";
+    } else {
+        msg.innerText = "";
+    }
+};
+
+document.getElementById('email').oninput = function(){
+    const val = this.value.trim();
+    const emailPattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+    if(!emailPattern.test(val)){
+        msg.innerText = "Enter a valid email address";
+    } else {
+        msg.innerText = "";
+    }
+};
+
+document.getElementById('password').oninput = function(){
+    const val = this.value.trim();
+    if(val.length < 5){
+        msg.innerText = "Password must be at least 5 characters";
+    } else {
+        msg.innerText = "";
+    }
+};
+
+// ===== REGISTER =====
+document.getElementById('registerBtn').onclick=function(){
+    const role=document.getElementById('roleSelect').value;
+    const username=document.getElementById('username').value.trim();
+    const email=document.getElementById('email').value.trim();
+    const password=document.getElementById('password').value.trim();
+
+    if(!username||!email||!password){ 
+        msg.innerText='Fill all fields!'; 
+        return;
+    }
+
+    if(role==='user'){
+        users.push({username,email,password});
+        localStorage.setItem('users',JSON.stringify(users));
+        msg.innerText='User registered!';
+    } 
+    else if(role==='artist'){
+        artists.push({
+            username,email,password,
+            approved:false,arts:[],artTypes:[],
+            paymentMethods:[],profilePic:'',
+            phone:'',address:'',website:''
+        });
+        localStorage.setItem('artists',JSON.stringify(artists));
+        msg.innerText='Artist registered! Waiting approval';
+    } 
+    else if(role==='admin'){
+        msg.innerText='Admins do not need registration';
+    }
+};
+
+// ===== LOGIN =====
+document.getElementById('loginBtn').onclick=function(){
+    const role=document.getElementById('roleSelect').value;
+    const username=document.getElementById('username').value.trim();
+    const password=document.getElementById('password').value.trim();
+
+    if(!username || !password){
+        msg.innerText = "Enter username and password";
+        return;
+    }
+
+    // ADMIN LOGIN
+    if(role==='admin'){ 
+        const admin = adminCreds.find(a => a.username === username && a.password === password);
+
+        if(admin){
+            localStorage.setItem('userRole','admin');
+            window.location.href='admin.html';
+        } else { 
+            msg.innerText='Invalid admin credentials'; 
+        }
+    } 
+
+    // ARTIST LOGIN
+    else if(role==='artist'){
+        const artist=artists.find(a=>a.username===username && a.password===password && a.approved);
+        if(artist){ 
+            localStorage.setItem('userRole','artist');
+            localStorage.setItem('artistName',artist.username);
+            localStorage.setItem('userEmail',artist.email);
+            window.location.href='artist.html';
+        } else { 
+            msg.innerText='Artist not approved or wrong credentials'; 
+        }
+    } 
+
+    // USER LOGIN
+    else if(role==='user'){
+        const user=users.find(u=>u.username===username && u.password===password);
+        if(user){
+            localStorage.setItem('userRole','user');
+            localStorage.setItem('userName',user.username);
+            localStorage.setItem('userEmail',user.email);
+            window.location.href='user.html';
+        } else { 
+            msg.innerText='Invalid user credentials'; 
+        }
+    }
+};
+</script>
+
+</body>
+</html>

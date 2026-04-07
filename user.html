@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Panel - ArtSpace</title>
+<style>
+body{margin:0;font-family:'Arial';background:#111;color:white;}
+header{background:#ff4d6d;padding:15px;text-align:center;font-size:1.5rem;font-weight:bold;box-shadow:0 4px 10px rgba(255,77,109,0.3);}
+nav{display:flex;flex-wrap:wrap;}
+nav button{flex:1;padding:10px;background:#222;color:white;border:none;cursor:pointer;margin:2px;}
+nav button:hover{background:#ff4d6d;}
+.section{display:none;padding:20px;}
+.active{display:block;}
+.card{background:#222;padding:15px;margin:10px 0;border-radius:12px;box-shadow:0 0 10px rgba(255,77,109,0.2);}
+button.action{padding:6px 12px;margin:5px;cursor:pointer;border-radius:5px;border:none;background:#ff4d6d;color:white;}
+button.action:hover{background:#ff1e4d;}
+img.artwork,img.profile-pic{max-width:120px;border-radius:8px;margin:5px 0;}
+input,textarea{width:100%;padding:8px;margin:5px 0;border-radius:6px;border:none;background:#0f0f0f;color:white;}
+</style>
+</head>
+<body>
+<header>ArtSpace User Panel</header>
+<nav>
+<button onclick="showSection('browse')">Browse Art</button>
+<button onclick="showSection('myLikes')">My Likes</button>
+</nav>
+
+<div id="browse" class="section active">
+<h3>All Artworks</h3>
+<input type="text" id="searchInput" placeholder="Search by title or artist">
+<div id="artList"></div>
+</div>
+
+<div id="myLikes" class="section">
+<h3>Liked Artworks</h3>
+<div id="likedList"></div>
+</div>
+
+<script>
+// Access control
+if(localStorage.getItem('userRole')!=='user'){ alert('Access denied'); window.location.href='login.html'; }
+
+const username = localStorage.getItem('userName');
+const email = localStorage.getItem('userEmail');
+
+let artworks = JSON.parse(localStorage.getItem('artworks'))||[];
+let likedArts = JSON.parse(localStorage.getItem('likedArts_'+username))||[];
+
+function showSection(id){ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+
+// Render Artworks
+function renderArts(){
+    const container = document.getElementById('artList');
+    const filter = document.getElementById('searchInput').value.toLowerCase();
+    container.innerHTML='';
+    artworks.filter(a=>a.title.toLowerCase().includes(filter)||a.artist.toLowerCase().includes(filter)).forEach((a,i)=>{
+        const card=document.createElement('div'); card.className='card';
+        card.innerHTML=`<h4>${a.title} by ${a.artist}</h4>
+        <img src="${a.image}" class="artwork">
+        <p>${a.desc}</p>
+        <p>Type: ${a.type} | Price: $${a.price}</p>
+        <p>Payment Methods: ${a.paymentMethods?.join(', ')||'N/A'}</p>
+        <p>Likes: ${a.likes} | Comments: ${a.comments.length}</p>
+        <textarea id="comment${i}" placeholder="Comment..."></textarea>
+        <button class="action" onclick="likeArt(${i})">Like</button>
+        <button class="action" onclick="commentArt(${i})">Comment</button>`;
+        container.appendChild(card);
+    });
+}
+
+// Like
+function likeArt(i){
+    artworks[i].likes = (artworks[i].likes||0)+1;
+    saveArts();
+    renderArts();
+    if(!likedArts.includes(i)) likedArts.push(i);
+    localStorage.setItem('likedArts_'+username,JSON.stringify(likedArts));
+}
+
+// Comment
+function commentArt(i){
+    const txt = document.getElementById('comment'+i).value.trim();
+    if(txt===''){alert('Enter comment'); return;}
+    if(!artworks[i].comments) artworks[i].comments=[];
+    artworks[i].comments.push({user:username,text:txt});
+    saveArts();
+    renderArts();
+}
+
+// Save Artworks to storage
+function saveArts(){ localStorage.setItem('artworks',JSON.stringify(artworks)); }
+
+// Initial render
+renderArts();
+document.getElementById('searchInput').addEventListener('input',renderArts);
+
+// Render liked list
+function renderLiked(){
+    const container=document.getElementById('likedList'); container.innerHTML='';
+    likedArts.forEach(idx=>{
+        const a=artworks[idx]; if(!a) return;
+        const card=document.createElement('div'); card.className='card';
+        card.innerHTML=`<h4>${a.title} by ${a.artist}</h4><img src="${a.image}" class="artwork">`;
+        container.appendChild(card);
+    });
+}
+renderLiked();
+</script>
+</body>
+</html>
